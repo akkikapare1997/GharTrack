@@ -184,7 +184,6 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="exportCsvBtn" type="button" class="pill-btn" title="CSV डाउनलोड">CSV</button>
         <button id="themeToggleBtn" type="button" class="pill-btn" aria-label="थीम बदला">डार्क</button>
       </div>
     </header>
@@ -321,7 +320,16 @@
 
         <div>
           <label class="block text-xs font-medium text-[var(--muted)] mb-1">तपशील</label>
-          <input id="descInput" type="text" class="ledger-input" placeholder="उदा. सिमेंट १० बॅग / गवंडी मजुरी" />
+          <div class="relative flex items-center">
+            <input id="descInput" type="text" class="ledger-input pr-11" placeholder="उदा. सिमेंट १० बॅग / गवंडी मजुरी" />
+            <button id="descVoiceBtn" type="button" aria-label="तपशील आवाजाने लिहा" title="तपशील आवाजाने लिहा" class="absolute right-2.5 p-1.5 text-[var(--muted)] hover:text-[var(--text)] cursor-pointer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" x2="12" y1="19" y2="22"/>
+              </svg>
+            </button>
+          </div>
         </div>
 
         <div>
@@ -337,7 +345,7 @@
     </div>
   </div>
 
-  <!-- Room & Budget Modal -->
+  <!-- Room Modal -->
   <div id="roomModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
     <div class="card w-full max-w-sm p-5 space-y-3.5">
       <h2 class="text-base font-bold">रूम कोड बदला</h2>
@@ -349,6 +357,7 @@
     </div>
   </div>
 
+  <!-- Budget Modal -->
   <div id="budgetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4">
     <div class="card w-full max-w-sm p-5 space-y-3.5">
       <h2 class="text-base font-bold">एकूण अंदाजपत्रक (₹)</h2>
@@ -410,6 +419,7 @@
     let toastTimer = null;
     let unsubscribeExpenses = null;
     let unsubscribeMeta = null;
+    let descVoiceRec = null;
     let db = null;
 
     const memoryStore = new Map();
@@ -541,6 +551,9 @@
     }
 
     function closeModal() {
+      if (descVoiceRec) {
+        try { descVoiceRec.stop(); } catch {}
+      }
       $("expenseModal").classList.add("hidden");
       $("expenseModal").classList.remove("flex");
       editingId = null;
@@ -770,7 +783,11 @@
       budget = Math.max(0, Number(newBudget) || 0);
       localStorage.setItem(`ghartrack_budget_${currentRoom}`, String(budget));
       if (db) {
-        await setDoc(doc(db, "rooms", currentRoom), { budget }, { merge: true });
+        try {
+          await setDoc(doc(db, "rooms", currentRoom), { budget }, { merge: true });
+        } catch (err) {
+          console.error("Budget sync failed:", err);
+        }
       }
       render();
     }
@@ -802,25 +819,6 @@
         expenses = [...localList];
         render();
       }
-    }
-
-    function exportCSV() {
-      const headers = ["तारीख", "प्रकार", "कामाचा प्रकार", "तपशील", "ॲडव्हान्स", "रक्कम"];
-      const rows = expenses.map((e) => [
-        e.date || "",
-        e.category || "",
-        e.workType || "",
-        `"${String(e.description || "").replaceAll('"', '""')}"`,
-        e.advance || 0,
-        e.amount || 0
-      ]);
-      const csv = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `GharTrack_${currentRoom}.csv`;
-      a.click();
-      URL.revokeObjectURL(a.href);
     }
 
     function initVoiceSearch() {
@@ -873,13 +871,64 @@
       };
     }
 
+    function initVoiceDescription() {
+      const btn = $("descVoiceBtn");
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        btn.addEventListener("click", () => showToast("या ब्राउझरमध्ये आवाज इनपुट उपलब्ध नाही"));
+        return;
+      }
+
+      const rec = new SpeechRec();
+      descVoiceRec = rec;
+      rec.lang = "mr-IN";
+      rec.interimResults = true;
+      let listening = false;
+      let baseText = "";
+
+      btn.addEventListener("click", () => {
+        if (listening) {
+          rec.stop();
+          return;
+        }
+        baseText = $("descInput").value.trim();
+        try {
+          rec.start();
+        } catch {
+          showToast("मायक्रोफोन सुरू करता आला नाही");
+        }
+      });
+
+      rec.onstart = () => {
+        listening = true;
+        btn.classList.add("mic-listening");
+        showToast("तपशील बोला...");
+      };
+
+      rec.onresult = (event) => {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        const spoken = transcript.trim();
+        $("descInput").value = baseText ? `${baseText} ${spoken}`.trim() : spoken;
+      };
+
+      rec.onerror = (event) => {
+        showToast(event.error === "not-allowed" ? "मायक्रोफोन परवानगी द्या" : "आवाज ओळखता आला नाही");
+      };
+
+      rec.onend = () => {
+        listening = false;
+        btn.classList.remove("mic-listening");
+      };
+    }
+
     // Event Wiring
     $("themeToggleBtn").addEventListener("click", () => {
       const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
       applyTheme(next);
     });
-
-    $("exportCsvBtn").addEventListener("click", exportCSV);
 
     $("editBudgetBtn").addEventListener("click", () => {
       $("budgetInput").value = budget || "";
@@ -975,6 +1024,7 @@
     applyTheme(localStorage.getItem("ghartrack_theme") || "light");
     populateWorkTypes("सामग्री");
     initVoiceSearch();
+    initVoiceDescription();
     connectRoom(currentRoom);
   </script>
 </body>
