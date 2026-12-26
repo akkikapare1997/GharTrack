@@ -406,7 +406,15 @@
     ];
 
     // Optional Firebase config: replace with your project keys for cloud sync.
-    const firebaseConfig = null;
+    const firebaseConfig = {
+      apiKey: "AIzaSyAdUT9d49uD15NhVHJX1SPnGFckSubbk9o",
+      authDomain: "ak-s-87c63.firebaseapp.com",
+      projectId: "ak-s-87c63",
+      storageBucket: "ak-s-87c63.firebasestorage.app",
+      messagingSenderId: "1043685765616",
+      appId: "1:1043685765616:web:85db0c9efb97ae683c6d35",
+      measurementId: "G-8WT184H3SL"
+    };
 
     const params = new URLSearchParams(window.location.search);
     let currentRoom = (params.get("room") || localStorage.getItem("ghartrack_room") || "AK18").trim().toUpperCase();
