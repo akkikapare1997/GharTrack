@@ -11,48 +11,55 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     body { font-family: 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif; }
+    .light-mode { background-color: #f8fafc; color: #0f172a; }
+    .light-mode .card { background-color: #ffffff; border-color: #e2e8f0; color: #0f172a; }
+    .light-mode .muted { color: #475569; }
+    .light-mode .field { background-color: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+    .light-mode .chip { background-color: #e2e8f0; color: #0f172a; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen transition-colors">
-  <div class="max-w-xl mx-auto p-4 pb-24 space-y-4">
-    <header class="flex items-center justify-between border-b border-slate-800 pb-3">
+<body id="appBody" class="bg-slate-950 text-slate-100 min-h-screen transition-colors">
+  <div class="max-w-xl mx-auto p-4 pb-28 space-y-4">
+    <header class="flex items-center justify-between border-b border-slate-800 pb-3 gap-2">
       <div>
         <h1 class="text-xl font-bold tracking-tight">GharTrack</h1>
         <p id="statusLabel" class="text-xs text-emerald-400">Live • AK18</p>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="shareBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">शेअर</button>
-        <button id="roomBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">रूम बदला</button>
-        <button id="themeBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">थीम</button>
+      <div class="flex items-center gap-1.5 flex-wrap justify-end">
+        <button id="shareBtn" type="button" class="chip px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">शेअर</button>
+        <button id="roomBtn" type="button" class="chip px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">रूम बदला</button>
+        <button id="themeBtn" type="button" class="chip px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">थीम</button>
       </div>
     </header>
 
-    <div id="queueBanner" class="hidden rounded-lg bg-amber-500/15 border border-amber-500/40 px-3 py-2 text-xs text-amber-200 flex items-center justify-between">
+    <div id="queueBanner" class="hidden rounded-lg bg-amber-500/15 border border-amber-500/40 px-3 py-2 text-xs text-amber-200 flex items-center justify-between gap-2">
       <span id="queueText">ऑफलाइन नोंदी प्रलंबित आहेत</span>
-      <button id="flushBtn" type="button" class="underline font-semibold">आता सिंक करा</button>
+      <button id="flushBtn" type="button" class="underline font-semibold shrink-0">आता सिंक करा</button>
     </div>
 
+    <div id="errorBanner" class="hidden rounded-lg bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-xs text-rose-200"></div>
+
     <section class="grid grid-cols-2 gap-3">
-      <div class="rounded-xl bg-slate-900 p-3 border border-slate-800">
-        <div class="text-xs text-slate-400">एकूण खर्च</div>
+      <div class="card rounded-xl bg-slate-900 p-3 border border-slate-800">
+        <div class="muted text-xs text-slate-400">एकूण खर्च</div>
         <div id="kpiTotal" class="text-lg font-semibold mt-1">₹0</div>
       </div>
-      <div class="rounded-xl bg-slate-900 p-3 border border-slate-800">
-        <div class="text-xs text-slate-400">भरलेली रक्कम</div>
+      <div class="card rounded-xl bg-slate-900 p-3 border border-slate-800">
+        <div class="muted text-xs text-slate-400">भरलेली रक्कम</div>
         <div id="kpiPaid" class="text-lg font-semibold text-emerald-400 mt-1">₹0</div>
       </div>
-      <div class="rounded-xl bg-slate-900 p-3 border border-slate-800">
-        <div class="text-xs text-slate-400">बाकी रक्कम</div>
+      <div class="card rounded-xl bg-slate-900 p-3 border border-slate-800">
+        <div class="muted text-xs text-slate-400">बाकी रक्कम</div>
         <div id="kpiDue" class="text-lg font-semibold text-amber-400 mt-1">₹0</div>
       </div>
-      <div class="rounded-xl bg-slate-900 p-3 border border-slate-800">
-        <div class="text-xs text-slate-400">रूम</div>
+      <div class="card rounded-xl bg-slate-900 p-3 border border-slate-800">
+        <div class="muted text-xs text-slate-400">रूम</div>
         <div id="kpiRoom" class="text-lg font-semibold mt-1">AK18</div>
       </div>
     </section>
 
-    <section class="rounded-xl bg-slate-900 p-3 border border-slate-800">
-      <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+    <section class="card rounded-xl bg-slate-900 p-3 border border-slate-800">
+      <div class="flex items-center justify-between text-xs muted text-slate-400 mb-1.5">
         <span>प्रगती (भरलेली / एकूण)</span>
         <span id="paidPct">0%</span>
       </div>
@@ -63,46 +70,46 @@
 
     <div class="flex gap-2 overflow-x-auto pb-1" id="categoryTabs">
       <button data-cat="सर्व" class="cat-tab px-3 py-1.5 rounded-full text-xs bg-emerald-600 text-white shrink-0">सर्व</button>
-      <button data-cat="साहित्य" class="cat-tab px-3 py-1.5 rounded-full text-xs bg-slate-800 text-slate-200 shrink-0">साहित्य</button>
-      <button data-cat="मजुरी" class="cat-tab px-3 py-1.5 rounded-full text-xs bg-slate-800 text-slate-200 shrink-0">मजुरी</button>
-      <button data-cat="इतर" class="cat-tab px-3 py-1.5 rounded-full text-xs bg-slate-800 text-slate-200 shrink-0">इतर</button>
-      <button data-cat="बाकी" class="cat-tab px-3 py-1.5 rounded-full text-xs bg-slate-800 text-slate-200 shrink-0">बाकी</button>
+      <button data-cat="साहित्य" class="cat-tab chip px-3 py-1.5 rounded-full text-xs bg-slate-800 text-slate-200 shrink-0">साहित्य</button>
+      <button data-cat="मजुरी" class="cat-tab chip px-3 py-1.5 rounded-full text-xs bg-slate-800 text-slate-200 shrink-0">मजुरी</button>
+      <button data-cat="इतर" class="cat-tab chip px-3 py-1.5 rounded-full text-xs bg-slate-800 text-slate-200 shrink-0">इतर</button>
+      <button data-cat="बाकी" class="cat-tab chip px-3 py-1.5 rounded-full text-xs bg-slate-800 text-slate-200 shrink-0">बाकी</button>
     </div>
 
-    <section class="rounded-xl bg-slate-900 p-3 border border-slate-800">
-      <canvas id="expenseChart" height="120"></canvas>
+    <section class="card rounded-xl bg-slate-900 p-3 border border-slate-800">
+      <canvas id="expenseChart" height="130"></canvas>
     </section>
 
-    <section class="rounded-xl bg-slate-900 p-3 border border-slate-800 space-y-2.5">
-      <div class="flex items-center justify-between">
+    <section class="card rounded-xl bg-slate-900 p-3 border border-slate-800 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
         <h2 class="text-sm font-semibold">नवीन खर्च नोंदवा</h2>
-        <button id="voiceBtn" type="button" class="text-xs px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500">मराठी व्हॉइस</button>
+        <button id="voiceBtn" type="button" class="text-xs px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white">मराठी व्हॉइस</button>
       </div>
       <form id="expenseForm" class="space-y-2.5">
-        <input id="titleInput" required placeholder="तपशील (उदा. बिल)" class="w-full rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+        <input id="titleInput" required placeholder="तपशील (उदा. सिमेंट / बिल)" class="field w-full rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
         <div class="grid grid-cols-2 gap-2">
-          <input id="amountInput" type="number" min="1" step="any" required placeholder="एकूण रक्कम (₹)" class="rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
-          <select id="categoryInput" class="rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+          <input id="amountInput" type="number" min="1" step="any" required placeholder="एकूण रक्कम (₹)" class="field rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          <select id="categoryInput" class="field rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
             <option value="साहित्य">साहित्य</option>
             <option value="मजुरी">मजुरी</option>
             <option value="इतर">इतर</option>
           </select>
         </div>
-        <label class="flex items-center gap-2 text-xs text-slate-300 select-none">
+        <label class="flex items-center gap-2 text-xs muted text-slate-300 select-none">
           <input id="advanceToggle" type="checkbox" class="rounded accent-emerald-500" />
-          <span>अ‍ॅडव्हान्स दिला आहे</span>
+          <span>अ‍ॅडव्हान्स / अंशतः भरणा दिला आहे</span>
         </label>
-        <input id="advanceInput" type="number" min="0" step="any" placeholder="अ‍ॅडव्हान्स रक्कम (₹)" class="hidden w-full rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
-        <button type="submit" class="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 py-2 text-sm font-semibold">जतन करा</button>
+        <input id="advanceInput" type="number" min="0" step="any" placeholder="भरलेली / अ‍ॅडव्हान्स रक्कम (₹)" class="field hidden w-full rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+        <button type="submit" class="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white py-2 text-sm font-semibold">जतन करा</button>
       </form>
     </section>
 
     <section id="ledgerList" class="space-y-2.5"></section>
   </div>
 
-  <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-slate-700 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-3 text-xs">
+  <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-slate-700 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-3 text-xs max-w-[92vw]">
     <span id="toastMsg"></span>
-    <button id="toastUndo" type="button" class="hidden text-emerald-400 font-semibold underline">पूर्ववत करा</button>
+    <button id="toastUndo" type="button" class="hidden text-emerald-400 font-semibold underline shrink-0">पूर्ववत करा</button>
   </div>
 
   <script type="module">
@@ -134,6 +141,34 @@
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[c]));
 
+    const normalizeCategory = (cat) => {
+      const raw = String(cat || "").trim();
+      if (["Material", "साहित्य", "materials"].includes(raw)) return "साहित्य";
+      if (["Labor", "Labour", "मजुरी"].includes(raw)) return "मजुरी";
+      if (["बाकी", "Due"].includes(raw)) return "बाकी";
+      return raw || "इतर";
+    };
+
+    const normalizeDoc = (id, data = {}) => {
+      const total = Math.max(0, Number(data.total ?? data.amount ?? data.totalAmount ?? 0) || 0);
+      const explicitPaid = data.paid ?? data.advance ?? data.paidAmount;
+      const settled = Boolean(data.settled) || (data.status === "paid");
+      let paid = settled ? total : Math.max(0, Number(explicitPaid ?? total) || 0);
+      paid = Math.min(paid, total);
+      const due = data.due !== undefined && !settled
+        ? Math.max(0, Number(data.due) || 0)
+        : Math.max(0, total - paid);
+      return {
+        id,
+        title: String(data.title ?? data.name ?? data.description ?? "नोंद"),
+        category: normalizeCategory(data.category),
+        total,
+        paid,
+        due,
+        updatedAt: Number(data.updatedAt ?? data.timestamp ?? 0) || 0
+      };
+    };
+
     const computeFinancials = (total, hasAdvance, advanceAmt, settled) => {
       const safeTotal = Math.max(0, Number(total) || 0);
       if (settled) return { total: safeTotal, paid: safeTotal, due: 0 };
@@ -161,6 +196,17 @@
         text.textContent = `${q.length} ऑफलाइन बदल प्रलंबित आहेत`;
       } else {
         banner.classList.add("hidden");
+      }
+    };
+
+    const setError = (msg = "") => {
+      const el = document.getElementById("errorBanner");
+      if (!msg) {
+        el.classList.add("hidden");
+        el.textContent = "";
+      } else {
+        el.classList.remove("hidden");
+        el.textContent = msg;
       }
     };
 
@@ -200,7 +246,10 @@
         }
       }
       writeQueue(remaining);
-      if (!remaining.length) showToast("सर्व नोंदी सिंक झाल्या");
+      if (!remaining.length) {
+        setError("");
+        showToast("सर्व नोंदी सिंक झाल्या");
+      }
     };
 
     const updateChart = () => {
@@ -208,6 +257,7 @@
       const cats = ["साहित्य", "मजुरी", "इतर"];
       const totals = cats.map((c) => items.filter((x) => x.category === c).reduce((a, b) => a + (Number(b.total) || 0), 0));
       if (chart) chart.destroy();
+      const isLight = document.body.classList.contains("light-mode");
       chart = new Chart(canvas, {
         type: "doughnut",
         data: {
@@ -221,7 +271,10 @@
         options: {
           responsive: true,
           plugins: {
-            legend: { position: "bottom", labels: { color: "#cbd5e1", font: { size: 11 } } }
+            legend: {
+              position: "bottom",
+              labels: { color: isLight ? "#334155" : "#cbd5e1", font: { size: 11 } }
+            }
           }
         }
       });
@@ -250,7 +303,7 @@
 
       const list = document.getElementById("ledgerList");
       if (!filtered.length) {
-        list.innerHTML = `<div class="rounded-xl bg-slate-900 p-6 text-center text-xs text-slate-400 border border-slate-800">कोणतीही नोंद नाही</div>`;
+        list.innerHTML = `<div class="card rounded-xl bg-slate-900 p-6 text-center text-xs muted text-slate-400 border border-slate-800">कोणतीही नोंद नाही</div>`;
       } else {
         list.innerHTML = filtered.map((item) => {
           const total = Number(item.total) || 0;
@@ -259,24 +312,24 @@
           const statusLabel = due > 0 ? "बाकी" : "पूर्ण भरलेले";
           const statusClass = due > 0 ? "text-amber-400" : "text-emerald-400";
           const settleBtn = due > 0
-            ? `<button data-settle="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-medium">बाकी भरा</button>`
+            ? `<button data-settle="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium">बाकी भरा</button>`
             : "";
           return `
-            <div class="rounded-xl bg-slate-900 p-3 border border-slate-800 space-y-2">
+            <div class="card rounded-xl bg-slate-900 p-3 border border-slate-800 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <div class="font-medium">${escapeHtml(item.title)}</div>
-                  <div class="text-xs text-slate-400">${escapeHtml(item.category || "इतर")} • <span class="${statusClass}">${statusLabel}</span></div>
+                  <div class="text-xs muted text-slate-400">${escapeHtml(item.category || "इतर")} • <span class="${statusClass}">${statusLabel}</span></div>
                 </div>
                 <div class="text-right font-semibold">₹${total.toLocaleString("en-IN")}</div>
               </div>
-              <div class="flex items-center justify-between text-xs text-slate-300">
+              <div class="flex items-center justify-between text-xs muted text-slate-300">
                 <span>भरलेली रक्कम: ₹${paid.toLocaleString("en-IN")}</span>
                 <span>बाकी रक्कम: ₹${due.toLocaleString("en-IN")}</span>
               </div>
               <div class="flex justify-end gap-2">
                 ${settleBtn}
-                <button data-del="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-rose-300">हटवा</button>
+                <button data-del="${escapeHtml(item.id)}" class="chip px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-rose-300">हटवा</button>
               </div>
             </div>
           `;
@@ -289,20 +342,29 @@
 
     const subscribeRoom = () => {
       if (unsub) unsub();
-      try { items = JSON.parse(localStorage.getItem(cacheKey()) || "[]"); } catch { items = []; }
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey()) || "[]");
+        items = Array.isArray(cached) ? cached.map((x) => normalizeDoc(x.id, x)) : [];
+      } catch { items = []; }
       render();
 
       const activeRoom = roomId;
       const colRef = collection(db, "rooms", activeRoom, "expenses");
       unsub = onSnapshot(colRef, (snap) => {
         if (activeRoom !== roomId) return;
+        setError("");
         items = snap.docs
-          .map((d) => ({ id: d.id, ...d.data() }))
+          .map((d) => normalizeDoc(d.id, d.data()))
           .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         localStorage.setItem(cacheKey(), JSON.stringify(items));
         render();
         flushQueue();
-      }, () => render());
+      }, (err) => {
+        if (err && err.code === "permission-denied") {
+          setError("Firestore परवानगी नाकारली गेली आहे (permission-denied). Firebase Console मध्ये rooms/{roomId}/expenses नियम तपासा.");
+        }
+        render();
+      });
     };
 
     const advanceToggle = document.getElementById("advanceToggle");
@@ -317,7 +379,7 @@
       activeCategory = btn.dataset.cat;
       document.querySelectorAll(".cat-tab").forEach((el) => {
         const active = el.dataset.cat === activeCategory;
-        el.className = `cat-tab px-3 py-1.5 rounded-full text-xs shrink-0 ${active ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-200"}`;
+        el.className = `cat-tab px-3 py-1.5 rounded-full text-xs shrink-0 ${active ? "bg-emerald-600 text-white" : "chip bg-slate-800 text-slate-200"}`;
       });
       render();
     });
@@ -329,7 +391,7 @@
       const category = document.getElementById("categoryInput").value;
       const hasAdvance = advanceToggle.checked;
       const advVal = Number(advanceInput.value);
-      if (!title || total <= 0) return;
+      if (!title || !(total > 0)) return;
 
       const fin = computeFinancials(total, hasAdvance, advVal, false);
       const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
@@ -344,9 +406,13 @@
 
       try {
         await setDoc(doc(db, "rooms", currentRoom, "expenses", id), record);
+        setError("");
         showToast("नोंद जतन झाली");
-      } catch {
+      } catch (err) {
         enqueueOp({ type: "set", roomId: currentRoom, id, data: record });
+        if (err && err.code === "permission-denied") {
+          setError("Firestore नियम (Rules) मुळे थेट सेव्ह झाले नाही; ऑफलाइन रांगेत ठेवले आहे.");
+        }
         showToast("ऑफलाइन जतन — नंतर सिंक होईल");
       }
     });
@@ -431,8 +497,8 @@
     });
 
     document.getElementById("themeBtn").addEventListener("click", () => {
-      document.body.classList.toggle("bg-white");
-      document.body.classList.toggle("text-slate-900");
+      document.body.classList.toggle("light-mode");
+      updateChart();
     });
 
     document.getElementById("voiceBtn").addEventListener("click", () => {
