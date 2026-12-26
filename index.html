@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GharTrack — AK18</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen transition-colors">
+  <div class="max-w-xl mx-auto p-4 pb-24 space-y-4">
+    <header class="flex items-center justify-between border-b border-slate-800 pb-3">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">GharTrack</h1>
+        <p id="statusLabel" class="text-xs text-emerald-400">Live • AK18</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="shareBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">शेअर</button>
+        <button id="roomBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">रूम बदला</button>
+        <button id="themeBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs">थीम</button>
+      </div>
+    </header>
+
+    <div id="queueBanner" class="hidden rounded-lg bg-amber-500/15 border border-amber-500/40 px-3 py-2 text-xs text-amber-200 flex items-center justify-between">
+      <span id="queueText">ऑफलाइन नोंदी प्रलंबित आहेत</span>
+      <button id="flushBtn" type="button" class="underline font-semibold">आता सिंक करा</button>
+    </div>
+
+    <section class="grid grid-cols-2 gap-3">
+      <div class="rounded-xl bg-slate-900 p-3 border border-slate-800">
+        <div class="text-xs text-slate-400">एकूण खर्च</div>
+        <div id="kpiTotal" class="text-lg font-semibold mt-1">₹0</div>
+      </div>
+      <div class="rounded-xl bg-slate-900 p-3 border border-slate-800">
+        <div class="text-xs text-slate-400">भरलेली रक्कम</div>
+        <div id="kpiPaid" class="text-lg font-semibold text-emerald-400 mt-1">₹0</div>
+      </div>
+      <div class="rounded-xl bg-slate-900 p-3 border border-slate-800">
+        <div class="text-xs text-slate-400">बाकी रक्कम</div>
+        <div id="kpiDue" class="text-lg font-semibold text-amber-400 mt-1">₹0</div>
+      </div>
+      <div class="rounded-xl bg-slate-900 p-3 border border-slate-800">
+        <div class="text-xs text-slate-400">रूम</div>
+        <div id="kpiRoom" class="text-lg font-semibold mt-1">AK18</div>
+      </div>
+    </section>
+
+    <section class="rounded-xl bg-slate-900 p-3 border border-slate-800">
+      <div class="flex items-center justify-between text-xs text-slate-400 mb-1.5">
+        <span>प्रगती (भरलेली / एकूण)</span>
+        <span id="paidPct">0%</span>
+      </div>
+      <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+        <div id="paidBar" class="h-full bg-emerald-500 transition-all" style="width:0%"></div>
+      </div>
+    </section>
+
+    <div class="flex gap-2 overflow-x-auto pb-1" id="categoryTabs">
+      <button data-cat="सर्व" class="cat-tab px-3 py-1.5 rounded-full text-xs bg-emerald-600 text-white shrink-0">सर्व</button>
+      <button data-cat="साहित्य" class="cat-tab px-3 py-1.5 rounded-full text-xs bg-slate-800 text-slate-200 shrink-0">साहित्य</button>
+      <button data-cat="मजुरी" class="cat-tab px-3 py-1.5 rounded-full text-xs bg-slate-800 text-slate-200 shrink-0">मजुरी</button>
+      <button data-cat="इतर" class="cat-tab px-3 py-1.5 rounded-full text-xs bg-slate-800 text-slate-200 shrink-0">इतर</button>
+      <button data-cat="बाकी" class="cat-tab px-3 py-1.5 rounded-full text-xs bg-slate-800 text-slate-200 shrink-0">बाकी</button>
+    </div>
+
+    <section class="rounded-xl bg-slate-900 p-3 border border-slate-800">
+      <canvas id="expenseChart" height="120"></canvas>
+    </section>
+
+    <section class="rounded-xl bg-slate-900 p-3 border border-slate-800 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold">नवीन खर्च नोंदवा</h2>
+        <button id="voiceBtn" type="button" class="text-xs px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500">मराठी व्हॉइस</button>
+      </div>
+      <form id="expenseForm" class="space-y-2.5">
+        <input id="titleInput" required placeholder="तपशील (उदा. बिल)" class="w-full rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="amountInput" type="number" min="1" step="any" required placeholder="एकूण रक्कम (₹)" class="rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+          <select id="categoryInput" class="rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="साहित्य">साहित्य</option>
+            <option value="मजुरी">मजुरी</option>
+            <option value="इतर">इतर</option>
+          </select>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 select-none">
+          <input id="advanceToggle" type="checkbox" class="rounded accent-emerald-500" />
+          <span>अ‍ॅडव्हान्स दिला आहे</span>
+        </label>
+        <input id="advanceInput" type="number" min="0" step="any" placeholder="अ‍ॅडव्हान्स रक्कम (₹)" class="hidden w-full rounded-lg bg-slate-800 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-emerald-500" />
+        <button type="submit" class="w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 py-2 text-sm font-semibold">जतन करा</button>
+      </form>
+    </section>
+
+    <section id="ledgerList" class="space-y-2.5"></section>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 border border-slate-700 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-3 text-xs">
+    <span id="toastMsg"></span>
+    <button id="toastUndo" type="button" class="hidden text-emerald-400 font-semibold underline">पूर्ववत करा</button>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      projectId: "ak-s-87c63"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const sanitizeRoom = (raw) => (String(raw || "AK18").replace(/[^A-Za-z0-9_-]/g, "") || "AK18").slice(0, 32);
+    const params = new URLSearchParams(location.search);
+    let roomId = sanitizeRoom(params.get("room") || localStorage.getItem("ghartrack_room") || "AK18");
+    localStorage.setItem("ghartrack_room", roomId);
+
+    let items = [];
+    let activeCategory = "सर्व";
+    let unsub = null;
+    let chart = null;
+    let undoAction = null;
+    let toastTimer = null;
+
+    const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+
+    const computeFinancials = (total, hasAdvance, advanceAmt, settled) => {
+      const safeTotal = Math.max(0, Number(total) || 0);
+      if (settled) return { total: safeTotal, paid: safeTotal, due: 0 };
+      const adv = hasAdvance ? Math.min(Math.max(0, Number(advanceAmt) || 0), safeTotal) : safeTotal;
+      return { total: safeTotal, paid: adv, due: Math.max(0, safeTotal - adv) };
+    };
+
+    const cacheKey = () => `ghartrack_cache_${roomId}`;
+    const queueKey = () => `ghartrack_queue_${roomId}`;
+
+    const readQueue = () => {
+      try { return JSON.parse(localStorage.getItem(queueKey()) || "[]"); } catch { return []; }
+    };
+    const writeQueue = (q) => {
+      localStorage.setItem(queueKey(), JSON.stringify(q));
+      renderQueueBanner();
+    };
+
+    const renderQueueBanner = () => {
+      const q = readQueue();
+      const banner = document.getElementById("queueBanner");
+      const text = document.getElementById("queueText");
+      if (q.length > 0) {
+        banner.classList.remove("hidden");
+        text.textContent = `${q.length} ऑफलाइन बदल प्रलंबित आहेत`;
+      } else {
+        banner.classList.add("hidden");
+      }
+    };
+
+    const showToast = (msg, onUndo = null) => {
+      const toast = document.getElementById("toast");
+      const toastMsg = document.getElementById("toastMsg");
+      const undoBtn = document.getElementById("toastUndo");
+      toastMsg.textContent = msg;
+      undoAction = onUndo;
+      undoBtn.classList.toggle("hidden", !onUndo);
+      toast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+        undoAction = null;
+      }, 4500);
+    };
+
+    const enqueueOp = (op) => {
+      const q = readQueue();
+      q.push(op);
+      writeQueue(q);
+    };
+
+    const flushQueue = async () => {
+      const q = readQueue();
+      if (!q.length) return;
+      const remaining = [];
+      for (const op of q) {
+        try {
+          const ref = doc(db, "rooms", op.roomId, "expenses", op.id);
+          if (op.type === "set") await setDoc(ref, op.data);
+          else if (op.type === "update") await updateDoc(ref, op.data);
+          else if (op.type === "delete") await deleteDoc(ref);
+        } catch {
+          remaining.push(op);
+        }
+      }
+      writeQueue(remaining);
+      if (!remaining.length) showToast("सर्व नोंदी सिंक झाल्या");
+    };
+
+    const updateChart = () => {
+      const canvas = document.getElementById("expenseChart");
+      const cats = ["साहित्य", "मजुरी", "इतर"];
+      const totals = cats.map((c) => items.filter((x) => x.category === c).reduce((a, b) => a + (Number(b.total) || 0), 0));
+      if (chart) chart.destroy();
+      chart = new Chart(canvas, {
+        type: "doughnut",
+        data: {
+          labels: cats,
+          datasets: [{
+            data: totals,
+            backgroundColor: ["#10b981", "#f59e0b", "#6366f1"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: "bottom", labels: { color: "#cbd5e1", font: { size: 11 } } }
+          }
+        }
+      });
+    };
+
+    const render = () => {
+      document.getElementById("kpiRoom").textContent = roomId;
+      document.getElementById("statusLabel").textContent = `Live • ${roomId}`;
+
+      const totalSum = items.reduce((a, b) => a + (Number(b.total) || 0), 0);
+      const paidSum = items.reduce((a, b) => a + (Number(b.paid) || 0), 0);
+      const dueSum = items.reduce((a, b) => a + (Number(b.due) || 0), 0);
+      const pct = totalSum > 0 ? Math.min(100, Math.round((paidSum / totalSum) * 100)) : 0;
+
+      document.getElementById("kpiTotal").textContent = `₹${totalSum.toLocaleString("en-IN")}`;
+      document.getElementById("kpiPaid").textContent = `₹${paidSum.toLocaleString("en-IN")}`;
+      document.getElementById("kpiDue").textContent = `₹${dueSum.toLocaleString("en-IN")}`;
+      document.getElementById("paidPct").textContent = `${pct}%`;
+      document.getElementById("paidBar").style.width = `${pct}%`;
+
+      const filtered = items.filter((x) => {
+        if (activeCategory === "सर्व") return true;
+        if (activeCategory === "बाकी") return (Number(x.due) || 0) > 0;
+        return x.category === activeCategory;
+      });
+
+      const list = document.getElementById("ledgerList");
+      if (!filtered.length) {
+        list.innerHTML = `<div class="rounded-xl bg-slate-900 p-6 text-center text-xs text-slate-400 border border-slate-800">कोणतीही नोंद नाही</div>`;
+      } else {
+        list.innerHTML = filtered.map((item) => {
+          const total = Number(item.total) || 0;
+          const paid = Number(item.paid) || 0;
+          const due = Number(item.due) || 0;
+          const statusLabel = due > 0 ? "बाकी" : "पूर्ण भरलेले";
+          const statusClass = due > 0 ? "text-amber-400" : "text-emerald-400";
+          const settleBtn = due > 0
+            ? `<button data-settle="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-medium">बाकी भरा</button>`
+            : "";
+          return `
+            <div class="rounded-xl bg-slate-900 p-3 border border-slate-800 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-medium">${escapeHtml(item.title)}</div>
+                  <div class="text-xs text-slate-400">${escapeHtml(item.category || "इतर")} • <span class="${statusClass}">${statusLabel}</span></div>
+                </div>
+                <div class="text-right font-semibold">₹${total.toLocaleString("en-IN")}</div>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-300">
+                <span>भरलेली रक्कम: ₹${paid.toLocaleString("en-IN")}</span>
+                <span>बाकी रक्कम: ₹${due.toLocaleString("en-IN")}</span>
+              </div>
+              <div class="flex justify-end gap-2">
+                ${settleBtn}
+                <button data-del="${escapeHtml(item.id)}" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-rose-300">हटवा</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      renderQueueBanner();
+      updateChart();
+    };
+
+    const subscribeRoom = () => {
+      if (unsub) unsub();
+      try { items = JSON.parse(localStorage.getItem(cacheKey()) || "[]"); } catch { items = []; }
+      render();
+
+      const activeRoom = roomId;
+      const colRef = collection(db, "rooms", activeRoom, "expenses");
+      unsub = onSnapshot(colRef, (snap) => {
+        if (activeRoom !== roomId) return;
+        items = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        localStorage.setItem(cacheKey(), JSON.stringify(items));
+        render();
+        flushQueue();
+      }, () => render());
+    };
+
+    const advanceToggle = document.getElementById("advanceToggle");
+    const advanceInput = document.getElementById("advanceInput");
+    advanceToggle.addEventListener("change", () => {
+      advanceInput.classList.toggle("hidden", !advanceToggle.checked);
+    });
+
+    document.getElementById("categoryTabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".cat-tab");
+      if (!btn) return;
+      activeCategory = btn.dataset.cat;
+      document.querySelectorAll(".cat-tab").forEach((el) => {
+        const active = el.dataset.cat === activeCategory;
+        el.className = `cat-tab px-3 py-1.5 rounded-full text-xs shrink-0 ${active ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-200"}`;
+      });
+      render();
+    });
+
+    document.getElementById("expenseForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("titleInput").value.trim();
+      const total = Number(document.getElementById("amountInput").value);
+      const category = document.getElementById("categoryInput").value;
+      const hasAdvance = advanceToggle.checked;
+      const advVal = Number(advanceInput.value);
+      if (!title || total <= 0) return;
+
+      const fin = computeFinancials(total, hasAdvance, advVal, false);
+      const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+      const record = { title, category, ...fin, updatedAt: Date.now() };
+      const currentRoom = roomId;
+
+      items = [{ id, ...record }, ...items.filter((x) => x.id !== id)];
+      localStorage.setItem(cacheKey(), JSON.stringify(items));
+      render();
+      e.target.reset();
+      advanceInput.classList.add("hidden");
+
+      try {
+        await setDoc(doc(db, "rooms", currentRoom, "expenses", id), record);
+        showToast("नोंद जतन झाली");
+      } catch {
+        enqueueOp({ type: "set", roomId: currentRoom, id, data: record });
+        showToast("ऑफलाइन जतन — नंतर सिंक होईल");
+      }
+    });
+
+    document.getElementById("ledgerList").addEventListener("click", async (e) => {
+      const settleId = e.target.dataset.settle;
+      const delId = e.target.dataset.del;
+      const currentRoom = roomId;
+
+      if (settleId) {
+        const prev = items.find((x) => x.id === settleId);
+        if (!prev) return;
+        const patch = { paid: Number(prev.total) || 0, due: 0, updatedAt: Date.now() };
+        items = items.map((x) => (x.id === settleId ? { ...x, ...patch } : x));
+        localStorage.setItem(cacheKey(), JSON.stringify(items));
+        render();
+
+        try {
+          await updateDoc(doc(db, "rooms", currentRoom, "expenses", settleId), patch);
+        } catch {
+          enqueueOp({ type: "update", roomId: currentRoom, id: settleId, data: patch });
+        }
+
+        showToast("बाकी रक्कम भरली", async () => {
+          const revertPatch = { paid: Number(prev.paid) || 0, due: Number(prev.due) || 0, updatedAt: Date.now() };
+          items = items.map((x) => (x.id === settleId ? { ...x, ...revertPatch } : x));
+          localStorage.setItem(cacheKey(), JSON.stringify(items));
+          render();
+          try { await updateDoc(doc(db, "rooms", currentRoom, "expenses", settleId), revertPatch); }
+          catch { enqueueOp({ type: "update", roomId: currentRoom, id: settleId, data: revertPatch }); }
+        });
+      }
+
+      if (delId) {
+        const prev = items.find((x) => x.id === delId);
+        if (!prev) return;
+        items = items.filter((x) => x.id !== delId);
+        localStorage.setItem(cacheKey(), JSON.stringify(items));
+        render();
+
+        try {
+          await deleteDoc(doc(db, "rooms", currentRoom, "expenses", delId));
+        } catch {
+          enqueueOp({ type: "delete", roomId: currentRoom, id: delId });
+        }
+
+        showToast("नोंद हटवली", async () => {
+          const { id: _ignore, ...rest } = prev;
+          const restored = { ...rest, updatedAt: Date.now() };
+          items = [{ id: delId, ...restored }, ...items];
+          localStorage.setItem(cacheKey(), JSON.stringify(items));
+          render();
+          try { await setDoc(doc(db, "rooms", currentRoom, "expenses", delId), restored); }
+          catch { enqueueOp({ type: "set", roomId: currentRoom, id: delId, data: restored }); }
+        });
+      }
+    });
+
+    document.getElementById("toastUndo").addEventListener("click", () => {
+      if (typeof undoAction === "function") undoAction();
+      document.getElementById("toast").classList.add("hidden");
+    });
+
+    document.getElementById("flushBtn").addEventListener("click", flushQueue);
+    window.addEventListener("online", flushQueue);
+
+    document.getElementById("shareBtn").addEventListener("click", async () => {
+      const url = `${location.origin}${location.pathname}?room=${encodeURIComponent(roomId)}`;
+      if (navigator.share) {
+        try { await navigator.share({ title: "GharTrack", url }); return; } catch {}
+      }
+      try { await navigator.clipboard.writeText(url); showToast("लिंक कॉपी झाली"); }
+      catch { prompt("लिंक कॉपी करा:", url); }
+    });
+
+    document.getElementById("roomBtn").addEventListener("click", () => {
+      const next = prompt("रूम कोड टाका:", roomId);
+      if (!next) return;
+      roomId = sanitizeRoom(next);
+      localStorage.setItem("ghartrack_room", roomId);
+      subscribeRoom();
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      document.body.classList.toggle("bg-white");
+      document.body.classList.toggle("text-slate-900");
+    });
+
+    document.getElementById("voiceBtn").addEventListener("click", () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return showToast("व्हॉइस इनपुट उपलब्ध नाही");
+      const rec = new SR();
+      rec.lang = "mr-IN";
+      rec.onresult = (ev) => {
+        document.getElementById("titleInput").value = ev.results[0][0].transcript;
+      };
+      rec.onerror = () => showToast("व्हॉइस ओळखता आले नाही");
+      rec.start();
+    });
+
+    subscribeRoom();
+  </script>
+</body>
+</html>
