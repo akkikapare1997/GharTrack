@@ -367,11 +367,16 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-    import {
-      getFirestore, collection, doc, addDoc, updateDoc, deleteDoc,
-      setDoc, onSnapshot, query, orderBy
-    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+    let initializeApp = null, getFirestore = null, collection = null, doc = null;
+    let addDoc = null, updateDoc = null, deleteDoc = null, setDoc = null, onSnapshot = null, query = null, orderBy = null;
+    try {
+      const fbApp = await import("https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js");
+      const fbStore = await import("https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js");
+      initializeApp = fbApp.initializeApp;
+      ({ getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot, query, orderBy } = fbStore);
+    } catch (e) {
+      console.warn("Firebase SDK unavailable, running in local-only mode:", e);
+    }
 
     const WORK_TYPES = {
       "सामग्री": [
@@ -427,6 +432,14 @@
         // Ignore quota errors in restricted browsing modes
       }
     }
+
+    window.addEventListener("error", (ev) => {
+      console.error("GharTrack error:", ev.error || ev.message);
+      if (typeof showToast === "function") showToast("त्रुटी: " + (ev.message || "अज्ञात"));
+    });
+    window.addEventListener("unhandledrejection", (ev) => {
+      console.error("GharTrack rejection:", ev.reason);
+    });
 
     const $ = (id) => document.getElementById(id);
 
@@ -801,8 +814,7 @@
         e.advance || 0,
         e.amount || 0
       ]);
-      const csv = "﻿" + [headers.join(","), ...rows.map((r) => r.join(","))].join("
-");
+      const csv = "\uFEFF" + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -950,9 +962,14 @@
 
     $("searchInput").addEventListener("input", renderLedger);
 
-    if (firebaseConfig) {
-      const app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
+    if (firebaseConfig && initializeApp && getFirestore) {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+      } catch (e) {
+        console.warn("Firebase init skipped:", e);
+        db = null;
+      }
     }
 
     applyTheme(localStorage.getItem("ghartrack_theme") || "light");
